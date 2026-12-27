@@ -70,7 +70,7 @@ class CustomKMeans:
             print(f"Max iterations {str(self.max_iter)} reached")
         elif diff > eps:
             self.centres = new_centres
-            self.fit(feature_array=feature_array, verbose=verbose)
+            self.fit(feature_array=feature_array, eps=eps, verbose=verbose)
         elif verbose:
             print(f"Fitting completed after {str(self.iterations)} iterations")
 
@@ -102,13 +102,13 @@ class CustomKMeans:
         self, feature_array: np.ndarray, lp_norm=None
     ) -> np.ndarray:
         cluster_labels = self.find_nearest_centre(feature_array=feature_array)
-        clusters = list(zip(cluster_labels, feature_array))
-        means = {}
-        # Get unique clusters
-        for cluster in set(cluster_labels):
-            tmp = [point[1] for point in clusters if point[0] == cluster]
-            means[cluster] = np.mean(tmp, axis=0)
-        return np.array(list(means.values()))
+        new_centres = np.array(self.centres, dtype=float)
+        for cluster in range(len(new_centres)):
+            members = feature_array[cluster_labels == cluster]
+            # An empty cluster keeps its previous centre
+            if len(members) > 0:
+                new_centres[cluster] = members.mean(axis=0)
+        return new_centres
 
     def calc_error(self, feature_array: np.ndarray) -> float:
         predicted_cluster_nums = self.predict(feature_array)
@@ -143,9 +143,9 @@ def find_appropriate_k(
                 previous_error = errorslist[k - 2]
                 error_reduction = abs(1 - float(error) / float(previous_error))
                 if error_reduction < p:
-                    break
+                    return k - 1
             errorslist.append(error)
-    return k - 1
+    return max_k
 
 
 if __name__ == "__main__":
